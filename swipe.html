@@ -131,6 +131,6 @@ const receive=()=>{if(!location.hash)return'';const w=read(location.hash);histor
 const boot=()=>{const n=receive();if(!me)return start(n);if(n&&!done(me))return page(`<h1>${E(n)}</h1><p>Finish the ${left(me).length} you have left and you'll see the ones you both liked.</p><button class="big" data-do="home">Keep swiping</button>`);deck()};
 addEventListener('hashchange',boot);
 addEventListener('error',e=>{const f=e.target.closest?.('.ph figure,.rail figure');if(f&&e.target.matches('img')){e.target.remove();(f.querySelector('figcaption')||f.appendChild(document.createElement('figcaption'))).textContent='Photo not loading'}},true);
-Promise.all([fetch('deck.json').then(r=>r.json()),fetch('deck-photos.json').then(r=>r.json()).catch(()=>({}))]).then(([d,p])=>{PHO=p;D=d.homes;ver=d.ver;V=Object.assign({mom:{},dad:{}},load('v.'+ver,{}));boot()}).catch(()=>page('<h1>Could not load the homes</h1><p>Check your connection and reload the page.</p>'));
+Promise.all([fetch('deck.json?v=213b5bd868').then(r=>r.json()),fetch('deck-photos.json?v=213b5bd868').then(r=>r.json()).catch(()=>({}))]).then(([d,p])=>{PHO=p;D=d.homes;ver=d.ver;V=Object.assign({mom:{},dad:{}},load('v.'+ver,{}));boot()}).catch(()=>page('<h1>Could not load the homes</h1><p>Check your connection and reload the page.</p>'));
 }
 </script></body></html>
