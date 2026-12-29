@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>House swipe</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<style>
+:root{--blue:#2f3f9e;--pop:#d13a1f;--ok:#1f7a45;--ink:#171b38;--dim:#555b7a}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--blue);color:var(--ink);font:17px/1.4 Overpass,"Helvetica Neue",Arial,sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;font-weight:700;min-height:48px;border:0;border-radius:12px;padding:8px 18px;cursor:pointer;background:#fff;color:var(--blue)}
+button:focus-visible,a:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+header{color:#fff;display:flex;align-items:center;gap:12px;padding:8px 14px}header strong{flex:1;font-size:18px}header button{min-height:44px;background:#ffffff22;color:#fff;padding:6px 12px}
+.track{height:6px;background:#ffffff33;margin:0 14px;border-radius:3px}.track i{display:block;height:6px;background:#fff;border-radius:3px}
+#stage{flex:1;position:relative;margin:10px 12px 4px;max-width:520px;width:calc(100% - 24px);align-self:center;touch-action:none}
+.card{position:absolute;inset:0;background:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;box-shadow:0 4px 18px #0004}
+.ph{flex:1;display:grid;grid-template-rows:3fr 2fr;gap:3px;min-height:0;background:#dfe3f5}.ph.one{grid-template-rows:1fr}.ph figure{margin:0;position:relative;min-height:0}.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+figcaption{position:absolute;left:10px;bottom:8px;background:#000a;color:#fff;font-size:14px;font-weight:600;padding:1px 9px;border-radius:5px}
+.in{padding:10px 16px 12px}.in b{font-size:29px;font-weight:800;line-height:1.1}.in .a{font-weight:700}.in .s{color:var(--dim);font-size:15px}.in a{color:var(--blue);font-weight:700;display:inline-block;padding:6px 0}
+.st{position:absolute;z-index:3;top:26px;font-size:34px;font-weight:800;padding:2px 16px;border-radius:10px;background:#fff;opacity:0}.st.l{right:18px;color:var(--pop);border:4px solid}.st.r{left:18px;color:var(--ok);border:4px solid}
+#btns{display:flex;justify-content:center;align-items:center;gap:22px;padding:8px 0 14px}#btns button{width:74px;height:74px;border-radius:50%;padding:0;font-size:34px;line-height:1}#no{color:var(--pop)}#yes{color:var(--ok)}#btns #back{width:54px;height:54px;font-size:22px;color:var(--dim)}
+#page{flex:1;overflow-y:auto;background:#fff;padding:26px 18px 50px}#page>*{max-width:560px;margin-left:auto;margin-right:auto}h1{font-size:34px;line-height:1.05;margin-top:0}
+.big{display:block;width:100%;background:var(--blue);color:#fff;font-size:20px;min-height:60px;margin-top:12px}.alt{background:#eceffb}
+.m{display:grid;grid-template-columns:120px 1fr;gap:0 14px;padding:12px 0;border-top:1px solid #d9dcec}.m img{width:120px;height:92px;object-fit:cover;border-radius:8px;background:#dfe3f5}.m b{font-size:21px}.m button{min-height:44px;padding:4px 12px;font-size:15px}
+[hidden]{display:none!important}
+@media(prefers-color-scheme:dark){:root{--ink:#eceefb;--dim:#a9aecb}.card,#page{background:#171b34}.in a,#page a{color:#a9b6ff}.alt{background:#2a3058;color:#eceefb}.m{border-color:#333859}}
+@media(max-height:640px){#btns button{width:60px;height:60px}.in b{font-size:24px}}
+</style></head><body>
+<header id="top"><strong id="who"></strong><button id="menu">Menu</button></header><div class="track" id="tr"><i id="bar"></i></div>
+<div id="stage"></div><div id="btns"><button id="no" aria-label="No thanks">✕</button><button id="back" aria-label="Undo last swipe">↺</button><button id="yes" aria-label="Like it">♥</button></div>
+<div id="page" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),url=u=>/^https:\/\//.test(u)?E(u):'',
+ load=(k,d)=>{try{return JSON.parse(localStorage.getItem('hs.'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('hs.'+k,JSON.stringify(v))}catch{}};
+const P={mom:'Mom',dad:'Dad'},other=w=>w=='mom'?'dad':'mom';
+let D=[],ver='',me=load('me',null),V,hist=[],busy=false;
+const left=w=>D.filter(h=>V[w][h.id]==null),done=w=>D.length&&!left(w).length,keep=()=>save('v.'+ver,V),liked=w=>D.filter(h=>V[w][h.id]==1);
+const usd=n=>'$'+Math.round(n).toLocaleString('en-US'),facts=h=>`${h.b} bed${h.ba?` · ${h.ba} bath`:''}${h.sf?` · ${h.sf.toLocaleString()} sq ft`:''}`;
+// a finished set of picks travels as one letter, the deck version and one bit per home
+const code=w=>{const b=[];D.forEach((h,i)=>{if(V[w][h.id]==1)b[i>>3]=(b[i>>3]||0)|1<<(i&7);else b[i>>3]=b[i>>3]||0});return w+'-'+ver+'-'+btoa(String.fromCharCode(...b)).replace(/\+/g,'_').replace(/\//g,'.').replace(/=/g,'')};
+const read=c=>{const m=/^#?(mom|dad)-([0-9a-f]{6})-([\w.]+)$/.exec(c);if(!m)return;if(m[2]!=ver)return 'old';try{const b=atob(m[3].replace(/_/g,'+').replace(/\./g,'/'));if(b.length!=Math.ceil(D.length/8))return;V[m[1]]=Object.fromEntries(D.map((h,i)=>[h.id,b.charCodeAt(i>>3)>>(i&7)&1]));keep();return m[1]}catch{}};
+const page=h=>{const on=h!=null;$('page').hidden=!on;for(const i of['top','tr','stage','btns'])$(i).hidden=on;if(on){$('page').innerHTML=h;$('page').scrollTop=0}};
+function fig(u,c){return url(u)?`<figure><img src="${url(u)}" alt="${c}" referrerpolicy="no-referrer" draggable="false"><figcaption>${c}</figcaption></figure>`:''}
+function cardEl(h){const e=document.createElement('div'),p=h.ph||[],c=p[2]?['Outside','Inside']:['Main photo','Another photo'];e.className='card';
+ e.innerHTML=`<span class="st l">NO</span><span class="st r">LIKE</span><div class="ph${p[1]?'':' one'}">${p[0]?fig(p[0],c[0])+fig(p[1],c[1]):'<figure><figcaption>No photo, open the listing to see it</figcaption></figure>'}</div><div class="in"><b>${usd(h.p)}</b><div class="a">${E(h.a)}, ${E(h.c)}</div><div>${E(facts(h))}</div><div class="s">${E([h.dd?'Dog door':'Dogs OK',h.yn||'Yard'].join(' · '))}</div><div class="s">${h.d.toFixed(1)} mi from the cement plant or landfill${h.o?`. ${h.o[0].toFixed(1)} mi from ${E(h.o[1])}`:''}</div><a href="${url(h.u)}" target="_blank" rel="noopener">See all photos on ${E(h.s)}</a></div>`;return e}
+function deck(){page(null);const L=left(me),s=$('stage');if(!L.length)return finished();$('who').textContent=`${P[me]}: ${D.length-L.length+1} of ${D.length}`;$('bar').style.width=(D.length-L.length)/D.length*100+'%';$('back').disabled=!hist.length;$('back').style.opacity=hist.length?1:.4;
+ s.innerHTML='';if(L[1])s.append(cardEl(L[1]));const c=cardEl(L[0]);s.append(c);for(const h of L.slice(2,4))for(const u of (h.ph||[]).slice(0,2))if(url(u)){const i=new Image;i.referrerPolicy='no-referrer';i.src=u}drag(c)}
+function go(v){const L=left(me);if(busy||!L.length||$('stage').hidden)return;busy=true;const c=$('stage').lastChild,h=L[0];c.style.transition='transform .22s ease-out';c.style.transform=`translateX(${v?130:-130}%) rotate(${v?14:-14}deg)`;c.querySelector(v?'.r':'.l').style.opacity=1;
+ setTimeout(()=>{V[me][h.id]=v;hist.push(h.id);keep();busy=false;deck()},matchMedia('(prefers-reduced-motion:reduce)').matches?0:210)}
+function drag(c){let x0,y0,dx=0,id=null;c.onpointerdown=e=>{if(e.target.closest('a')||busy)return;id=e.pointerId;x0=e.clientX;y0=e.clientY;dx=0;c.setPointerCapture(id);c.style.transition='none'};
+ c.onpointermove=e=>{if(e.pointerId!==id)return;dx=e.clientX-x0;c.style.transform=`translate(${dx}px,${(e.clientY-y0)*.25}px) rotate(${dx/22}deg)`;c.querySelector('.r').style.opacity=Math.max(0,Math.min(1,dx/90));c.querySelector('.l').style.opacity=Math.max(0,Math.min(1,-dx/90))};
+ const end=e=>{if(e.pointerId!==id)return;id=null;if(Math.abs(dx)>90&&e.type=='pointerup')go(dx>0?1:0);else{c.style.transition='transform .2s';c.style.transform='';c.querySelectorAll('.st').forEach(s=>s.style.opacity=0)}};c.onpointerup=c.onpointercancel=end}
+const row=(h,b)=>`<div class="m">${url(h.ph?.[0])?`<img src="${url(h.ph[0])}" alt="" referrerpolicy="no-referrer">`:'<span></span>'}<div><b>${usd(h.p)}</b><br>${E(h.a)}, ${E(h.c)}<br><small>${E(facts(h))}</small><br><a href="${url(h.u)}" target="_blank" rel="noopener">Open on ${E(h.s)}</a>${b||''}</div></div>`;
+const sendBtn=()=>`<button class="big" data-do="send">Send my picks to ${P[other(me)]}</button><p id="msg" role="status"></p>`;
+function finished(){const o=other(me);if(done(me)&&done(o)){const m=D.filter(h=>V.mom[h.id]==1&&V.dad[h.id]==1);
+  return page(`<h1>${m.length?`You both liked ${m.length} ${m.length==1?'home':'homes'}`:'No matches this time'}</h1><p>${m.length?'These are the ones to call about first.':'Try changing a few picks, then send them again.'}</p>${m.map(h=>row(h)).join('')}${m.length?'<button class="big alt" data-do="copy">Copy this list</button>':''}<p>If ${P[o]} can't see this list yet, send your picks over.</p>${sendBtn()}<button class="big alt" data-do="likes">Change my picks</button>`)}
+ page(`<h1>All done, ${P[me]}</h1><p>You liked ${liked(me).length} of ${D.length} homes. Send your picks to ${P[o]}. When ${P[o]} finishes and sends theirs to you, the homes you both liked show up here.</p>${sendBtn()}<button class="big alt" data-do="likes">Look over my likes</button>`)}
+function likes(){const L=liked(me),N=D.filter(h=>V[me][h.id]==0);page(`<h1>Your likes</h1><button data-do="home" class="alt">Back</button>${L.map(h=>row(h,`<br><button class="alt" data-set="${h.id}" data-v="0">Take it off</button>`)).join('')||'<p>Nothing yet.</p>'}${N.length?`<h2>You passed on these</h2>${N.map(h=>row(h,`<br><button class="alt" data-set="${h.id}" data-v="1">Like it after all</button>`)).join('')}`:''}`)}
+function start(note=''){page(`<h1>House swipe</h1><p>${D.length} homes that take dogs, have a yard, cost $2,500 or less and sit 3 miles or more from the cement plant and the Buda landfill.</p><p>Swipe right to like a home and left to pass. Your picks stay private until you send them.</p>${note?`<p><strong>${E(note)}</strong></p>`:''}<button class="big" data-me="mom">I'm Mom</button><button class="big" data-me="dad">I'm Dad</button>`)}
+const text=()=>D.filter(h=>V.mom[h.id]==1&&V.dad[h.id]==1).map(h=>`${usd(h.p)} · ${h.a}, ${h.c} · ${facts(h)}\n${h.u}`).join('\n\n');
+$('page').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.me){me=d.me;hist=[];save('me',me);return deck()}if(d.set){V[me][d.set]=+d.v;keep();const y=$('page').scrollTop;likes();$('page').scrollTop=y;return}
+ if(d.do=='likes')return likes();if(d.do=='home')return deck();if(d.do=='switch')return start();
+ if(d.do=='send'){const link=location.href.split('#')[0]+'#'+code(me);try{if(navigator.share)await navigator.share({title:'House swipe',text:`${P[me]}'s house picks`,url:link});else{await navigator.clipboard.writeText(link);$('msg').textContent='Link copied. Paste it into a text message.'}}catch(x){if(x.name!='AbortError')$('msg').textContent='Copy this link into a text: '+link}}
+ if(d.do=='copy'){try{await navigator.clipboard.writeText(text());b.textContent='Copied'}catch{b.textContent='Could not copy'}}});
+$('no').onclick=()=>go(0);$('yes').onclick=()=>go(1);$('back').onclick=()=>{if(busy||!hist.length)return;delete V[me][hist.pop()];keep();deck()};
+$('menu').onclick=()=>page(`<h1>Menu</h1><p>You are swiping as ${P[me]}. ${left(me).length} homes to go.</p><button class="big" data-do="home">Keep swiping</button><button class="big alt" data-do="likes">Look over my picks</button><button class="big alt" data-do="switch">Switch person</button>`);
+addEventListener('keydown',e=>{if(e.key=='ArrowRight')go(1);if(e.key=='ArrowLeft')go(0)});
+const receive=()=>{if(!location.hash)return'';const w=read(location.hash);history.replaceState(null,'',location.pathname+location.search);return w=='old'?'That link is from an older list of homes. Ask for a new one.':w?`${P[w]}'s picks arrived.`:'That link looks cut off. Ask for it again.'};
+const boot=()=>{const n=receive();if(!me)return start(n);if(n&&!done(me))return page(`<h1>${E(n)}</h1><p>Finish the ${left(me).length} you have left and you'll see the ones you both liked.</p><button class="big" data-do="home">Keep swiping</button>`);deck()};
+addEventListener('hashchange',boot);
+addEventListener('error',e=>{const f=e.target.closest?.('.ph figure');if(f){f.lastChild.textContent='Photo not loading, open the listing to see it';e.target.remove()}},true);
+fetch('deck.json').then(r=>r.json()).then(d=>{D=d.homes;ver=d.ver;V=Object.assign({mom:{},dad:{}},load('v.'+ver,{}));boot()}).catch(()=>page('<h1>Could not load the homes</h1><p>Check your connection and reload the page.</p>'));
+}
+</script></body></html>
